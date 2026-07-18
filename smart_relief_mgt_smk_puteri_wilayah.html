@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART RELIEF MGT - SMK Puteri Wilayah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pw: {
+                            blue: '#1e3a8a', // Deep Blue SMK PW
+                            light: '#eff6ff',
+                            gold: '#fbbf24', // Gold SMK PW
+                            dark: '#0f172a',
+                            accent: '#172554'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter { animation: slideInRight 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans flex h-screen overflow-hidden selection:bg-pw-gold selection:text-pw-blue">
+
+    <div id="login-screen" class="fixed inset-0 bg-slate-900/70 backdrop-blur-md flex items-center justify-center z-50 p-4 transition-all duration-300">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all">
+            <!-- Header Portal -->
+            <div class="bg-pw-blue p-6 text-center text-white relative">
+                <div class="w-16 h-16 bg-pw-gold text-pw-blue rounded-full flex items-center justify-center font-extrabold text-2xl mx-auto shadow-lg border border-white/10 mb-3">
+                    PW
+                </div>
+                <h2 class="font-extrabold text-lg text-pw-gold tracking-wider">SMART RELIEF MGT</h2>
+                <p class="text-[10px] text-blue-200 mt-1 uppercase font-bold tracking-widest">SMK PUTERI WILAYAH</p>
+            </div>
+            
+            <!-- Menu Tab Pilihan Peranan -->
+            <div class="flex border-b border-slate-100 text-xs">
+                <button onclick="switchLoginTab('admin')" id="tab-admin-btn" class="w-1/2 py-3.5 text-center font-extrabold text-pw-blue border-b-2 border-pw-blue transition-all">
+                    👨‍💼 LOG MASUK ADMIN
+                </button>
+                <button onclick="switchLoginTab('teacher')" id="tab-teacher-btn" class="w-1/2 py-3.5 text-center font-extrabold text-slate-400 border-b-2 border-transparent hover:text-slate-600 transition-all">
+                    👩‍🏫 LOG MASUK GURU
+                </button>
+            </div>
+            
+            <div class="p-6">
+                <!-- Form Log Masuk Pentadbir (Mempunyai Kata Laluan Rahsia) -->
+                <div id="login-tab-admin" class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Kata Laluan Pentadbir</label>
+                        <div class="relative">
+                            <input type="password" id="admin-password-input" placeholder="Masukkan kata laluan..." class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-pw-gold focus:border-pw-gold outline-none transition-all pl-10" onkeydown="if(event.key === 'Enter') verifyAdminLogin()">
+                            <i class="fas fa-lock absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                        </div>
+                    </div>
+                    <button onclick="verifyAdminLogin()" class="w-full bg-pw-blue hover:bg-blue-800 text-white font-extrabold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-900/20 text-sm">
+                        Masuk Sebagai Admin
+                    </button>
+                </div>
+                
+                <!-- Form Log Masuk Guru (Dropdown Nama Sahaja) -->
+                <div id="login-tab-teacher" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Cari / Pilih Nama Anda</label>
+                        <div class="relative">
+                            <select id="login-teacher-select" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-pw-gold focus:border-pw-gold outline-none bg-white pl-10 cursor-pointer">
+                                <option value="" disabled selected>Pilih nama guru di sini...</option>
+                                <!-- Injected dynamically via JS -->
+                            </select>
+                            <i class="fas fa-user-circle absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                        </div>
+                    </div>
+                    <button onclick="verifyTeacherLogin()" class="w-full bg-pw-gold hover:bg-yellow-500 text-pw-blue font-extrabold py-3.5 rounded-xl transition-all shadow-lg shadow-yellow-500/20 text-sm">
+                        Masuk Ke Portal Peribadi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="flex h-screen w-screen overflow-hidden">
+
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 bg-pw-blue text-white flex flex-col shadow-xl z-20 hidden md:flex transition-all duration-300 shrink-0">
+            <div class="p-5 flex items-center gap-3 border-b border-blue-800/50">
+                <div class="w-10 h-10 bg-pw-gold rounded-full flex items-center justify-center text-pw-blue font-extrabold text-xl shadow-lg border border-white/10">
+                    PW
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-sm tracking-wider text-pw-gold leading-none">SMART RELIEF</h1>
+                    <p class="text-[10px] text-blue-200 mt-1 uppercase font-bold tracking-tight">SMK Puteri Wilayah</p>
+                </div>
+            </div>
+
+            <!-- Dynamic Sidebar Navigation Menu -->
+            <nav class="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto" id="sidebar-nav">
+                <!-- Navigation items injected via JS -->
+            </nav>
+
+            <!-- Dynamic Role Switcher Footer bersama Log Keluar -->
+            <div class="p-4 border-t border-blue-800/50 bg-blue-950/40 flex flex-col gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-pw-gold text-pw-blue flex items-center justify-center font-bold text-xs" id="sidebar-user-avatar">
+                        A
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-[11px] text-blue-100 font-extrabold truncate" id="sidebar-user-name">Pentadbir</div>
+                        <div class="text-[9px] text-blue-300 uppercase font-bold tracking-wider" id="sidebar-user-role">ADMINISTRATOR</div>
+                    </div>
+                </div>
+                <!-- Logout Button -->
+                <button onclick="handleLogout()" class="w-full bg-red-600/20 hover:bg-red-600 text-red-200 hover:text-white border border-red-800/60 hover:border-red-600 text-xs py-2.5 rounded-lg font-bold transition flex items-center justify-center gap-2">
+                    <i class="fas fa-sign-out-alt"></i> Log Keluar Portal
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 flex flex-col h-screen overflow-hidden bg-slate-50 relative">
+            <!-- Header Bar -->
+            <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6 z-10 shadow-sm shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-slate-600 hover:text-slate-900 focus:outline-none text-xl">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h2 class="text-xl font-extrabold text-slate-800" id="page-title">Dashboard Utama</h2>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <!-- Notifications Dropdown -->
+                    <div class="relative">
+                        <button onclick="toggleNotifications()" class="relative p-2 text-slate-500 hover:text-slate-800 focus:outline-none transition">
+                            <i class="fas fa-bell text-lg"></i>
+                            <span id="notif-badge" class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full hidden"></span>
+                        </button>
+                        <div id="notif-dropdown" class="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl py-2 hidden z-30">
+                            <div class="px-4 py-2 border-b border-slate-100 font-bold text-sm text-slate-800 flex justify-between items-center">
+                                <span>Notifikasi Baharu</span>
+                                <button onclick="clearAllNotifications()" class="text-xs text-pw-blue hover:underline">Kosongkan</button>
+                            </div>
+                            <div id="notif-items" class="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                                <p class="text-xs text-slate-400 text-center py-4">Tiada notifikasi ganti waktu semasa.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="h-6 w-[1px] bg-slate-200"></div>
+                    
+                    <!-- Date & Day Info -->
+                    <div class="text-right text-xs">
+                        <span class="font-extrabold text-slate-800 block" id="current-date-display">-</span>
+                        <span class="text-[10px] text-slate-400 font-medium uppercase tracking-wide">Status: Sesi Persekolahan</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Scrollable Content Container -->
+            <div class="flex-1 overflow-y-auto p-6 md:p-8" id="app-content">
+                <!-- Content injected dynamically by navigate() -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-6 right-6 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <script>
+        const MOCK_TEACHERS = [
+            { id: 'T01', name: 'ZAKIAH BINTI MOHD ISA', subject: 'Pendidikan Islam', limits: 3, bid: 'Kemanusiaan', pan: 'Pendidikan Islam' },
+            { id: 'T02', name: 'ROSNANI BINTI DAUD', subject: 'Geografi', limits: 3, bid: 'Kemanusiaan', pan: 'Geografi' },
+            { id: 'T03', name: 'ZUNIKA BT MOHAMAD', subject: 'Sains', limits: 3, bid: 'Sains & Matematik', pan: 'Sains' },
+            { id: 'T04', name: 'SAIDA BINTI MAT', subject: 'Matematik', limits: 3, bid: 'Sains & Matematik', pan: 'Matematik' },
+            { id: 'T05', name: 'NOR ZAFINAZ BTE KHAMIS', subject: 'Sains', limits: 3, bid: 'Sains & Matematik', pan: 'Sains' },
+            { id: 'T06', name: 'NOOR AZFAHANEET MOHD NOOR', subject: 'Bahasa Melayu', limits: 3, bid: 'Bahasa', pan: 'Bahasa Melayu' },
+            { id: 'T07', name: 'NOREZHENIE BT MD KENON', subject: 'Bahasa Inggeris', limits: 3, bid: 'Bahasa', pan: 'Bahasa Inggeris' },
+            { id: 'T08', name: 'MASLIZA BINTI MOHD IDI', subject: 'Sejarah', limits: 3, bid: 'Kemanusiaan', pan: 'Sejarah' },
+            { id: 'T09', name: 'ANIS FATIHAH BT MOHD NASIR', subject: 'Matematik Tambahan', limits: 3, bid: 'Sains & Matematik', pan: 'Matematik' },
+            { id: 'T10', name: 'ASMA BINTI MUSTAPHA', subject: 'Pendidikan Islam', limits: 3, bid: 'Kemanusiaan', pan: 'Pendidikan Islam' },
+            { id: 'T11', name: 'AZIZAH BINTI BAYAMIN', subject: 'Matematik', limits: 3, bid: 'Sains & Matematik', pan: 'Matematik' },
+            { id: 'T12', name: 'FAUZA BT ABU KASSIM', subject: 'Sains', limits: 3, bid: 'Sains & Matematik', pan: 'Sains' },
+            { id: 'T13', name: 'FESZA BINTI SHAHRIN', subject: 'Bahasa Inggeris', limits: 3, bid: 'Bahasa', pan: 'Bahasa Inggeris' },
+            { id: 'T14', name: 'HAFIZAH BINTI MAHZIR', subject: 'Bahasa Melayu', limits: 3, bid: 'Bahasa', pan: 'Bahasa Melayu' },
+            { id: 'T15', name: 'HASLINA BT ISMAIL', subject: 'Sejarah', limits: 3, bid: 'Kemanusiaan', pan: 'Sejarah' },
+            { id: 'T16', name: 'HEE KIEW LOO', subject: 'Pendidikan Moral', limits: 3, bid: 'Kemanusiaan', pan: 'Pendidikan Moral' },
+            { id: 'T17', name: 'INTAN FAZRINI BINTI ADNAN', subject: 'Geografi', limits: 3, bid: 'Kemanusiaan', pan: 'Geografi' },
+            { id: 'T18', name: 'KOO CHOO SAU', subject: 'Bahasa Cina', limits: 3, bid: 'Bahasa', pan: 'Bahasa Cina' },
+            { id: 'T19', name: 'MOHD FUAD B IBRAHIM', subject: 'Pendidikan Jasmani', limits: 3, bid: 'Kemanusiaan', pan: 'PJK' },
+            { id: 'T20', name: 'MUHAMMAD FADHILL DAL B MOHD SHAHAR', subject: 'Sejarah', limits: 3, bid: 'Kemanusiaan', pan: 'Sejarah' },
+            { id: 'T21', name: 'NAILAH BINTI MAT ROPI', subject: 'Sains', limits: 3, bid: 'Sains & Matematik', pan: 'Sains' },
+            { id: 'T22', name: 'NABYRAH ANEESAH MOHAMMAND DAUD', subject: 'Matematik', limits: 3, bid: 'Sains & Matematik', pan: 'Matematik' },
+            { id: 'T23', name: 'NORSYUHADA BINTI ABDUL RAHIM', subject: 'Bahasa Melayu', limits: 3, bid: 'Bahasa', pan: 'Bahasa Melayu' },
+            { id: 'T24', name: 'NIK NUR HUSNA BT NIK FAUZI', subject: 'Bahasa Inggeris', limits: 3, bid: 'Bahasa', pan: 'Bahasa Inggeris' },
+            { id: 'T25', name: 'NOORASHIKIN BT OTHMAN', subject: 'Biologi', limits: 3, bid: 'Sains & Matematik', pan: 'Biologi' },
+            { id: 'T26', name: 'NOORZATUL IFFAH BINTI BADRILL KHARE', subject: 'Kimia', limits: 3, bid: 'Sains & Matematik', pan: 'Kimia' },
+            { id: 'T27', name: 'NORAMIRAH BT HARON', subject: 'Fizik', limits: 3, bid: 'Sains & Matematik', pan: 'Fizik' },
+            { id: 'T28', name: 'NORAZELA BINTI SAFIEN', subject: 'Geografi', limits: 3, bid: 'Kemanusiaan', pan: 'Geografi' },
+            { id: 'T29', name: 'BAIDURI BINTI AHMAD', subject: 'Sejarah', limits: 3, bid: 'Kemanusiaan', pan: 'Sejarah' },
+            { id: 'T30', name: 'NORLIANNATI', subject: 'Bahasa Melayu', limits: 3, bid: 'Bahasa', pan: 'Bahasa Melayu' },
+            { id: 'T31', name: 'NOR ZULIATI BINTI ZAKARIA', subject: 'Matematik', limits: 3, bid: 'Sains & Matematik', pan: 'Matematik' },
+            { id: 'T32', name: 'NURAMRINA BINTI MUSTAPHA', subject: 'Sains', limits: 3, bid: 'Sains & Matematik', pan: 'Sains' },
+            { id: 'T33', name: 'NUR AIN BINTI ABD RAHIM', subject: 'Pendidikan Islam', limits: 3, bid: 'Kemanusiaan', pan: 'Pendidikan Islam' },
+            { id: 'T34', name: 'MAZIANA BINTI IDERIS', subject: 'Bahasa Inggeris', limits: 3, bid: 'Bahasa', pan: 'Bahasa Inggeris' },
+            { id: 'T35', name: 'NURSHUHADAH BT ABDULLAH', subject: 'Sejarah', limits: 3, bid: 'Kemanusiaan', pan: 'Sejarah' },
+            { id: 'T36', name: 'NURUL KOMARIAH BINTI MISWANI', subject: 'Matematik Tambahan', limits: 3, bid: 'Sains & Matematik', pan: 'Matematik' },
+            { id: 'T37', name: 'NUR AISYAH BINTI BADIOZAMAN', subject: 'Sains Komputer', limits: 3, bid: 'Teknik & Vokasional', pan: 'Sains Komputer' },
+            { id: 'T38', name: 'NUR ATIKAH BINTI AZMI', subject: 'Prinsip Perakaunan', limits: 3, bid: 'Teknik & Vokasional', pan: 'Perakaunan' },
+            { id: 'T39', name: 'NUR HIDAYAH BINTI MOHD NAWI', subject: 'Ekonomi', limits: 3, bid: 'Teknik & Vokasional', pan: 'Ekonomi' },
+            { id: 'T40', name: 'NUR IZZATI BINTI ZULKAFLI', subject: 'Perniagaan', limits: 3, bid: 'Teknik & Vokasional', pan: 'Perniagaan' },
+            { id: 'T41', name: 'NUR SABRINA BINTI MUHAMMAD HASIR', subject: 'Sains', limits: 3, bid: 'Sains & Matematik', pan: 'Sains' },
+            { id: 'T42', name: 'ROZIDAH BINTI RUSLAN', subject: 'Bahasa Melayu', limits: 3, bid: 'Bahasa', pan: 'Bahasa Melayu' },
+            { id: 'T43', name: 'SALMA BINTI DERAMAN', subject: 'Matematik', limits: 3, bid: 'Sains & Matematik', pan: 'Matematik' },
+            { id: 'T44', name: 'SAMIHAH BINTI RAMLY', subject: 'Pendidikan Islam', limits: 3, bid: 'Kemanusiaan', pan: 'Pendidikan Islam' },
+            { id: 'T45', name: 'SARIDAH AINI BINTI ABDULLAH', subject: 'Bahasa Inggeris', limits: 3, bid: 'Bahasa', pan: 'Bahasa Inggeris' },
+            { id: 'T46', name: 'SITI BULKIA BT DARWIS', subject: 'Geografi', limits: 3, bid: 'Kemanusiaan', pan: 'Geografi' },
+            { id: 'T47', name: 'NOR AZLINA BT ABDUL HAMID', subject: 'Sejarah', limits: 3, bid: 'Kemanusiaan', pan: 'Sejarah' },
+            { id: 'T48', name: 'SITI NURHAIZA BT MOHAMAD ASRI', subject: 'Sains', limits: 3, bid: 'Sains & Matematik', pan: 'Sains' },
+            { id: 'T49', name: 'TENGKU SULAIMAN BIN TENGKU ALI', subject: 'Pendidikan Jasmani', limits: 3, bid: 'Kemanusiaan', pan: 'PJK' },
+            { id: 'T50', name: 'TING FOUNG WAI', subject: 'Bahasa Inggeris', limits: 3, bid: 'Bahasa', pan: 'Bahasa Inggeris' },
+            { id: 'T51', name: 'WAN NOORDINA BINTI HAMZAH', subject: 'Matematik', limits: 3, bid: 'Sains & Matematik', pan: 'Matematik' },
+            { id: 'T52', name: 'PUTERI IRIENA EMELIA BT ALIAS', subject: 'Bahasa Melayu', limits: 3, bid: 'Bahasa', pan: 'Bahasa Melayu' },
+            { id: 'T53', name: 'NORJALILAH BT HOMDAN', subject: 'Sains', limits: 3, bid: 'Sains & Matematik', pan: 'Sains' },
+            { id: 'T54', name: 'PUTERI NUR HAYATI BINTI MOHD AMIR SANUSI', subject: 'Sejarah', limits: 3, bid: 'Kemanusiaan', pan: 'Sejarah' },
+            { id: 'T55', name: 'SHASHA IRDINA ROOSLE', subject: 'Geografi', limits: 3, bid: 'Kemanusiaan', pan: 'Geografi' },
+            { id: 'T56', name: 'NUR FARAH ATIQAH BINTI ABDUL HALIM', subject: 'Pendidikan Islam', limits: 3, bid: 'Kemanusiaan', pan: 'Pendidikan Islam' }
+        ];
+
+        const DAYS = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'];
+        const PERIODS = 10;
+
+        // Generate Master Schedule and Workload dynamically
+        let SCHEDULE = {};
+        let teacherWorkload = {};
+        
+        MOCK_TEACHERS.forEach(t => {
+            SCHEDULE[t.id] = {};
+            teacherWorkload[t.id] = 0;
+            DAYS.forEach(day => {
+                SCHEDULE[t.id][day] = {};
+                for(let p = 1; p <= PERIODS; p++) {
+                    // Rest periods
+                    if (p !== 5 && p !== 8 && Math.random() > 0.45) { 
+                        const forms = [1, 2, 3, 4, 5];
+                        const classes = ['S', 'M', 'K', 'A', 'F'];
+                        const selectedForm = forms[Math.floor(Math.random() * forms.length)];
+                        const selectedClass = classes[Math.floor(Math.random() * classes.length)];
+                        SCHEDULE[t.id][day][p] = `${selectedForm}${selectedClass}`;
+                        teacherWorkload[t.id]++;
+                    } else {
+                        SCHEDULE[t.id][day][p] = null; 
+                    }
+                }
+            });
+        });
+
+        // App State
+        let state = {
+            currentDay: 'Isnin',
+            currentDate: '', 
+            absences: [], 
+            reliefs: [], 
+            auditLogs: [], 
+            notifications: [],
+            currentUserRole: null, // Lock screen visible first
+            currentView: 'dashboard'
+        };
+
+        // Date Utilities
+        function formatMalayDate(d) {
+            const malayMonths = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+            const malayDays = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+            
+            const dayName = malayDays[d.getDay()];
+            const dayNum = d.getDate();
+            const monthName = malayMonths[d.getMonth()];
+            const yearNum = d.getFullYear();
+            
+            return { dayName, formattedString: `${dayName}, ${dayNum} ${monthName} ${yearNum}` };
+        }
+
+        const NAVIGATION = [
+            { id: 'dashboard', label: 'Dashboard Utama', icon: 'fa-chart-pie', role: 'admin' },
+            { id: 'absent', label: 'Modul Guru Tidak Hadir', icon: 'fa-user-times', role: 'admin' },
+            { id: 'daily', label: 'Helaian Agihan Relief', icon: 'fa-calendar-day', role: 'admin' },
+            { id: 'filter', label: 'Filter Pintar', icon: 'fa-filter', role: 'admin' },
+            { id: 'search', label: 'Carian Guru', icon: 'fa-search', role: 'admin' },
+            { id: 'stats', label: 'Statistik & Analisis', icon: 'fa-chart-bar', role: 'admin' },
+            { id: 'audit', label: 'Rekod Audit', icon: 'fa-history', role: 'admin' },
+            { id: 'teacher_view', label: 'Jadual & Relief Saya', icon: 'fa-user-clock', role: 'teacher' }
+        ];
+
+        function switchLoginTab(type) {
+            const adminBtn = document.getElementById('tab-admin-btn');
+            const teacherBtn = document.getElementById('tab-teacher-btn');
+            const adminTab = document.getElementById('login-tab-admin');
+            const teacherTab = document.getElementById('login-tab-teacher');
+            
+            if (type === 'admin') {
+                adminBtn.className = "w-1/2 py-3.5 text-center font-extrabold text-pw-blue border-b-2 border-pw-blue transition-all";
+                teacherBtn.className = "w-1/2 py-3.5 text-center font-extrabold text-slate-400 border-b-2 border-transparent hover:text-slate-600 transition-all";
+                adminTab.classList.remove('hidden');
+                teacherTab.classList.add('hidden');
+            } else {
+                teacherBtn.className = "w-1/2 py-3.5 text-center font-extrabold text-pw-blue border-b-2 border-pw-blue transition-all";
+                adminBtn.className = "w-1/2 py-3.5 text-center font-extrabold text-slate-400 border-b-2 border-transparent hover:text-slate-600 transition-all";
+                teacherTab.classList.remove('hidden');
+                adminTab.classList.add('hidden');
+            }
+        }
+
+        function verifyAdminLogin() {
+            const pwInput = document.getElementById('admin-password-input');
+            if (pwInput.value === 'cdr7105') {
+                state.currentUserRole = 'admin';
+                document.getElementById('login-screen').classList.add('hidden');
+                
+                const avatar = document.getElementById('sidebar-user-avatar');
+                const nameEl = document.getElementById('sidebar-user-name');
+                const roleEl = document.getElementById('sidebar-user-role');
+                
+                avatar.className = "w-8 h-8 rounded-full bg-pw-gold text-pw-blue flex items-center justify-center font-bold text-xs shadow-md border-2 border-white/20";
+                avatar.innerText = 'A';
+                nameEl.innerText = 'Pentadbir';
+                roleEl.innerText = 'ADMINISTRATOR';
+                
+                navigate('dashboard', 'Dashboard Utama');
+                showToast('Log Masuk Pentadbir Berjaya!', 'success');
+            } else {
+                showToast('Kata laluan salah! Sila cuba lagi.', 'error');
+                pwInput.focus();
+            }
+        }
+
+        function verifyTeacherLogin() {
+            const select = document.getElementById('login-teacher-select');
+            const teacherId = select.value;
+            
+            if (!teacherId) {
+                showToast('Sila pilih nama anda terlebih dahulu!', 'warning');
+                return;
+            }
+            
+            state.currentUserRole = teacherId;
+            document.getElementById('login-screen').classList.add('hidden');
+            
+            const teacher = MOCK_TEACHERS.find(t => t.id === teacherId);
+            const avatar = document.getElementById('sidebar-user-avatar');
+            const nameEl = document.getElementById('sidebar-user-name');
+            const roleEl = document.getElementById('sidebar-user-role');
+            
+            avatar.className = "w-8 h-8 rounded-full bg-blue-800 text-pw-gold flex items-center justify-center font-extrabold text-xs shadow-md border border-pw-gold/40";
+            avatar.innerText = teacher.name.charAt(0);
+            nameEl.innerText = teacher.name;
+            roleEl.innerText = 'GURU / STAF ACAD';
+            
+            navigate('teacher_view', 'Jadual & Relief Saya');
+            showToast(`Selamat datang, Cikgu ${teacher.name.split(' ')[0]}!`, 'success');
+        }
+
+        function handleLogout() {
+            state.currentUserRole = null;
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('admin-password-input').value = '';
+            document.getElementById('login-teacher-select').selectedIndex = 0;
+            showToast('Anda telah log keluar secara selamat.', 'info');
+        }
+
+        function renderNavigation() {
+            const navContainer = document.getElementById('sidebar-nav');
+            navContainer.innerHTML = '';
+            
+            NAVIGATION.forEach(item => {
+                if (item.role === 'admin' && state.currentUserRole !== 'admin') return;
+                if (item.role === 'teacher' && state.currentUserRole === 'admin') return;
+
+                const isActive = state.currentView === item.id;
+                const activeClasses = isActive 
+                    ? 'bg-pw-gold text-pw-blue border-r-4 border-white shadow-md font-extrabold scale-[1.02]' 
+                    : 'text-blue-100 hover:bg-blue-800/40 hover:text-white border-r-4 border-transparent';
+                
+                navContainer.innerHTML += `
+                    <button onclick="navigate('${item.id}', '${item.label}')" class="w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 transition-all duration-200 ${activeClasses}">
+                        <i class="fas ${item.icon} w-5 text-center ${isActive ? 'text-pw-blue' : 'text-blue-300'}"></i>
+                        <span class="text-sm tracking-wide">${item.label}</span>
+                    </button>
+                `;
+            });
+        }
+
+        function navigate(viewId, title) {
+            state.currentView = viewId;
+            document.getElementById('page-title').innerText = title;
+            renderNavigation();
+            
+            const aside = document.querySelector('aside');
+            if (aside && !aside.classList.contains('hidden') && window.innerWidth < 768) {
+                 toggleMobileMenu();
+            }
+            
+            const content = document.getElementById('app-content');
+            content.innerHTML = '<div class="flex justify-center items-center h-full"><i class="fas fa-spinner fa-spin text-pw-blue text-4xl"></i></div>';
+            
+            setTimeout(() => {
+                try {
+                    switch(viewId) {
+                        case 'dashboard': renderDashboard(); break;
+                        case 'absent': renderAbsentModule(); break;
+                        case 'daily': renderDailyView(); break;
+                        case 'filter': renderFilterView(); break;
+                        case 'search': renderSearchView(); break;
+                        case 'stats': renderStatsView(); break;
+                        case 'audit': renderAuditView(); break;
+                        case 'teacher_view': renderTeacherView(); break;
+                    }
+                } catch (e) {
+                    console.error("Navigation Error:", e);
+                    content.innerHTML = `
+                        <div class="p-8 text-center text-red-500 flex flex-col items-center justify-center h-full bg-white rounded-2xl border">
+                            <i class="fas fa-exclamation-triangle text-5xl mb-4"></i>
+                            <h3 class="text-lg font-bold">Ralat Memuatkan Paparan</h3>
+                            <p class="text-sm mt-2 text-gray-500">${e.message}</p>
+                        </div>`;
+                }
+            }, 100);
+        }
+
+        function initSystem() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            
+            state.currentDate = `${yyyy}-${mm}-${dd}`;
+            
+            const dateObj = formatMalayDate(today);
+            state.currentDay = (dateObj.dayName === 'Sabtu' || dateObj.dayName === 'Ahad') ? 'Isnin' : dateObj.dayName;
+            
+            document.getElementById('current-date-display').innerText = dateObj.formattedString;
+
+            // Populate teacher role list dropdown in sidebar login
+            const loginTeacherSelect = document.getElementById('login-teacher-select');
+            if (loginTeacherSelect) {
+                loginTeacherSelect.innerHTML = '<option value="" disabled selected>Pilih nama guru di sini...</option>';
+                MOCK_TEACHERS.sort((a,b) => a.name.localeCompare(b.name)).forEach(t => {
+                    loginTeacherSelect.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+                });
+            }
+
+            logAudit('Sistem', 'Sistem Dimulakan Semula', 'Memuatkan modul keselamatan draf password cdr7105', '-', '-', '-');
+        }
+
+        function toggleMobileMenu() {
+            const aside = document.querySelector('aside');
+            aside.classList.toggle('hidden');
+            aside.classList.toggle('absolute');
+            aside.classList.toggle('inset-y-0');
+            aside.classList.toggle('left-0');
+            aside.classList.toggle('z-50');
+        }
+
+        let dashboardChartInstance1 = null;
+        let dashboardChartInstance2 = null;
+
+        function renderDashboard() {
+            const content = document.getElementById('app-content');
+            
+            const absentCount = state.absences.filter(a => a.date === state.currentDate).length;
+            const totalTeachers = MOCK_TEACHERS.length;
+            const presentCount = totalTeachers - absentCount;
+            const todayReliefs = state.reliefs.filter(r => r.date === state.currentDate);
+            const totalReliefs = todayReliefs.length;
+
+            let reliefCounts = {};
+            state.reliefs.forEach(r => {
+                if (r.reliefTeacherId) {
+                    reliefCounts[r.reliefTeacherId] = (reliefCounts[r.reliefTeacherId] || 0) + 1;
+                }
+            });
+            let topReliefTeacherId = Object.keys(reliefCounts).sort((a,b) => reliefCounts[b] - reliefCounts[a])[0];
+            let topReliefTeacherName = topReliefTeacherId ? MOCK_TEACHERS.find(t=>t.id === topReliefTeacherId)?.name : 'Tiada';
+
+            let reasons = { 'Cuti Sakit': 0, 'Cuti Rehat': 0, 'Kursus': 0, 'Mesyuarat': 0, 'Aktiviti Luar': 0, 'Lain-lain': 0, 'Tiada Sebab': 0 };
+            state.absences.forEach(a => {
+                if (reasons[a.reason] !== undefined) reasons[a.reason]++;
+            });
+
+            content.innerHTML = `
+                <!-- Statistics Overview Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block mb-1">Guru Bertugashadir</span>
+                            <h3 class="text-3xl font-extrabold text-slate-800">${presentCount} <span class="text-sm font-normal text-slate-400">/ ${totalTeachers}</span></h3>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-50 text-pw-blue rounded-xl flex items-center justify-center text-xl">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block mb-1">Guru Tidak Hadir</span>
+                            <h3 class="text-3xl font-extrabold text-red-600">${absentCount}</h3>
+                        </div>
+                        <div class="w-12 h-12 bg-red-50 text-red-500 rounded-xl flex items-center justify-center text-xl">
+                            <i class="fas fa-user-slash"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block mb-1">Jumlah Slot Relief</span>
+                            <h3 class="text-3xl font-extrabold text-pw-gold">${totalReliefs}</h3>
+                        </div>
+                        <div class="w-12 h-12 bg-yellow-50 text-pw-gold rounded-xl flex items-center justify-center text-xl">
+                            <i class="fas fa-business-time"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block mb-1">Penerima Relief Tertinggi</span>
+                            <h3 class="text-sm font-extrabold text-slate-800 truncate max-w-[150px]" title="${topReliefTeacherName}">${topReliefTeacherName}</h3>
+                            <span class="text-xs text-slate-400">${topReliefTeacherId ? reliefCounts[topReliefTeacherId] + ' waktu' : 'N/A'}</span>
+                        </div>
+                        <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
+                            <i class="fas fa-award"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 lg:col-span-1">
+                        <h4 class="font-extrabold text-slate-800 mb-4 text-sm uppercase tracking-wide">Sebab Ketidakhadiran</h4>
+                        <div class="relative h-64">
+                            <canvas id="absentPieChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 lg:col-span-2">
+                        <h4 class="font-extrabold text-slate-800 mb-4 text-sm uppercase tracking-wide">Jumlah Kelas Relief Seminggu (Trend Harian)</h4>
+                        <div class="relative h-64">
+                            <canvas id="weeklyReliefChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Daily Relief List in Dashboard -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                    <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-6">
+                        <h4 class="font-extrabold text-slate-800 text-base uppercase tracking-wide">Jadual Ganti Terkini (${state.currentDay})</h4>
+                        <button onclick="navigate('daily', 'Helaian Agihan Relief')" class="bg-pw-blue hover:bg-blue-800 text-white font-bold text-xs px-4 py-2.5 rounded-lg shadow-md flex items-center gap-2 self-start transition">
+                            <i class="fas fa-external-link-alt"></i> Urus Agihan Lengkap
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-100">
+                        <table class="w-full text-left text-xs text-slate-600">
+                            <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-xs">
+                                <tr>
+                                    <th class="px-6 py-3.5 text-center w-24">Masa / Waktu</th>
+                                    <th class="px-6 py-3.5">Guru Tidak Hadir</th>
+                                    <th class="px-6 py-3.5 text-center w-28">Kelas</th>
+                                    <th class="px-6 py-3.5">Penyelaras Ganti (Relief)</th>
+                                    <th class="px-6 py-3.5 text-center w-36">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100" id="dash-relief-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                drawDashboardCharts(reasons);
+                populateDashboardReliefs(todayReliefs);
+            }, 50);
+        }
+
+        function drawDashboardCharts(reasonsData) {
+            const ctx1 = document.getElementById('absentPieChart');
+            if (dashboardChartInstance1) dashboardChartInstance1.destroy();
+            dashboardChartInstance1 = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(reasonsData),
+                    datasets: [{
+                        data: Object.values(reasonsData),
+                        backgroundColor: ['#f87171', '#38bdf8', '#fbbf24', '#a78bfa', '#34d399', '#94a3b8', '#e2e8f0'],
+                        borderWidth: 1,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+                    }
+                }
+            });
+
+            let countsByDay = { 'Isnin': 0, 'Selasa': 0, 'Rabu': 0, 'Khamis': 0, 'Jumaat': 0 };
+            state.reliefs.forEach(r => {
+                if (countsByDay[r.day] !== undefined) countsByDay[r.day]++;
+            });
+
+            const ctx2 = document.getElementById('weeklyReliefChart');
+            if (dashboardChartInstance2) dashboardChartInstance2.destroy();
+            dashboardChartInstance2 = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(countsByDay),
+                    datasets: [{
+                        label: 'Waktu Relief',
+                        data: Object.values(countsByDay),
+                        backgroundColor: '#1e3a8a',
+                        borderRadius: 8,
+                        barThickness: 32
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { stepSize: 1 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function populateDashboardReliefs(reliefs) {
+            const tbody = document.getElementById('dash-relief-tbody');
+            tbody.innerHTML = '';
+            
+            if (reliefs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-10 text-center text-slate-400 font-medium">
+                            <i class="fas fa-check-circle text-3xl text-emerald-400 block mb-2"></i>
+                            Tiada rekod relief dikesan atau didaftarkan pada tarikh ini.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            reliefs.sort((a,b) => a.period - b.period).forEach(r => {
+                const absTeacher = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId);
+                const relTeacher = r.reliefTeacherId ? MOCK_TEACHERS.find(t=>t.id === r.reliefTeacherId) : null;
+                
+                let statusBadge = '';
+                if (r.status === '🔴 Belum Diisi') {
+                    statusBadge = '<span class="inline-flex items-center gap-1.5 bg-red-50 border border-red-200 text-red-600 px-3 py-1 rounded-full font-bold animate-pulse">🔴 Belum Diisi</span>';
+                } else if (r.status === '🟢 Auto') {
+                    statusBadge = '<span class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-600 px-3 py-1 rounded-full font-bold">🟢 Auto</span>';
+                } else {
+                    statusBadge = '<span class="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-600 px-3 py-1 rounded-full font-bold">🟡 Manual</span>';
+                }
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition duration-150">
+                        <td class="px-6 py-4 text-center font-extrabold text-pw-blue">WAKTU ${r.period}</td>
+                        <td class="px-6 py-4 font-bold text-slate-800">${absTeacher ? absTeacher.name : 'N/A'}</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="bg-slate-100 border text-slate-800 font-extrabold text-xs px-2.5 py-1 rounded">${r.class}</span>
+                        </td>
+                        <td class="px-6 py-4 font-semibold text-slate-700">${relTeacher ? relTeacher.name : '<span class="text-red-500 italic">Menunggu Agihan</span>'}</td>
+                        <td class="px-6 py-4 text-center">${statusBadge}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderAbsentModule() {
+            const content = document.getElementById('app-content');
+            
+            let sortedTeachers = [...MOCK_TEACHERS].sort((a,b) => a.name.localeCompare(b.name));
+            let teacherOptions = sortedTeachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+            
+            content.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 sticky top-6">
+                            <h3 class="text-base font-extrabold text-pw-blue uppercase tracking-wide mb-4 flex items-center gap-2">
+                                <i class="fas fa-plus-circle text-pw-gold"></i> Tambah Rekod Ketidakhadiran
+                            </h3>
+                            
+                            <form id="absent-form" onsubmit="handleAbsentSubmit(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tarikh</label>
+                                    <input type="date" id="abs-date" value="${state.currentDate}" onchange="syncDateToDay(this.value)" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-pw-gold outline-none transition-all">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hari</label>
+                                    <input type="text" id="abs-day" value="${state.currentDay}" readonly class="w-full border border-slate-200 bg-slate-50 text-slate-400 rounded-lg p-3 text-sm cursor-not-allowed font-bold">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nama Guru Tidak Hadir</label>
+                                    <select id="abs-teacher" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-pw-gold outline-none" required>
+                                        <option value="" disabled selected>Pilih Nama Guru...</option>
+                                        ${teacherOptions}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Sebab Ketidakhadiran</label>
+                                    <select id="abs-reason" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-pw-gold outline-none" required>
+                                        <option value="Cuti Sakit">Cuti Sakit (MC)</option>
+                                        <option value="Cuti Rehat">Cuti Rehat</option>
+                                        <option value="Kursus">Kursus</option>
+                                        <option value="Mesyuarat">Mesyuarat</option>
+                                        <option value="Aktiviti Luar">Aktiviti Luar</option>
+                                        <option value="Lain-lain">Lain-lain</option>
+                                        <option value="Tiada Sebab">Tiada Sebab</option>
+                                    </select>
+                                </div>
+
+                                <button type="submit" class="w-full bg-pw-blue hover:bg-blue-800 text-white font-extrabold py-3.5 rounded-lg transition-all shadow-md">
+                                    Simpan & Jana Keperluan Relief
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 flex flex-col h-full">
+                            <div class="flex justify-between items-center pb-4 border-b border-slate-100 mb-4">
+                                <h3 class="text-base font-extrabold text-slate-800 uppercase tracking-wide">Senarai Guru Tidak Hadir Terkini</h3>
+                                <span class="bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-3 py-1 rounded-full" id="absent-badge-count">0 Rekod</span>
+                            </div>
+                            
+                            <div class="flex-1 overflow-y-auto max-h-[500px]" id="absent-list-container">
+                                <!-- Dynamic List -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            updateAbsentList();
+        }
+
+        function syncDateToDay(val) {
+            if (!val) return;
+            const d = new Date(val);
+            const data = formatMalayDate(d);
+            
+            if (data.dayName === 'Sabtu' || data.dayName === 'Ahad') {
+                showToast('Tarikh dipilih adalah hari minggu (Sabtu/Ahad)! Sila pilih hari persekolahan.', 'warning');
+                document.getElementById('abs-date').value = state.currentDate;
+                return;
+            }
+            
+            state.currentDate = val;
+            state.currentDay = data.dayName;
+            
+            const dayInput = document.getElementById('abs-day');
+            if (dayInput) dayInput.value = state.currentDay;
+            
+            document.getElementById('current-date-display').innerText = data.formattedString;
+            updateAbsentList();
+        }
+
+        function handleAbsentSubmit(e) {
+            e.preventDefault();
+            const teacherId = document.getElementById('abs-teacher').value;
+            const reason = document.getElementById('abs-reason').value;
+            const date = document.getElementById('abs-date').value;
+            const day = state.currentDay;
+
+            if (state.absences.some(a => a.teacherId === teacherId && a.date === date)) {
+                showToast('Nama guru ini telah didaftarkan tidak hadir pada tarikh semasa!', 'warning');
+                return;
+            }
+
+            const teacherObj = MOCK_TEACHERS.find(t=>t.id === teacherId);
+            const newAbsence = {
+                id: 'ABS-' + Date.now(),
+                teacherId,
+                reason,
+                date,
+                day
+            };
+
+            state.absences.push(newAbsence);
+            showToast(`Rekod ${teacherObj.name} berjaya disimpan!`, 'success');
+
+            const weeklyTimetable = SCHEDULE[teacherId];
+            const dailyClasses = weeklyTimetable ? weeklyTimetable[day] : null;
+            let generatedSlots = 0;
+
+            if (dailyClasses) {
+                for (let p = 1; p <= PERIODS; p++) {
+                    const assignedClass = dailyClasses[p];
+                    if (assignedClass) {
+                        state.reliefs.push({
+                            id: `RLF-${Date.now()}-${p}-${teacherId}`,
+                            absenceId: newAbsence.id,
+                            date,
+                            day,
+                            period: p,
+                            class: assignedClass,
+                            originalTeacherId: teacherId,
+                            reliefTeacherId: null,
+                            status: '🔴 Belum Diisi',
+                            bid: teacherObj.bid,
+                            pan: teacherObj.pan
+                        });
+                        generatedSlots++;
+                    }
+                }
+            }
+
+            logAudit('Pentadbir', 'Menambah Ketidakhadiran', `${teacherObj.name} (${reason}) - Dijana ${generatedSlots} waktu relief`, teacherObj.name, '-', '-');
+            
+            document.getElementById('abs-teacher').selectedIndex = 0;
+            updateAbsentList();
+        }
+
+        function updateAbsentList() {
+            const container = document.getElementById('absent-list-container');
+            const badge = document.getElementById('absent-badge-count');
+            
+            const list = state.absences.filter(a => a.date === state.currentDate);
+            badge.innerText = `${list.length} Rekod`;
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="far fa-folder-open text-4xl block mb-2"></i>
+                        Tiada sebarang rekod ketidakhadiran didaftarkan untuk tarikh terpilih.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '<div class="space-y-3"></div>';
+            const innerDiv = container.firstChild;
+
+            list.forEach(a => {
+                const teacherObj = MOCK_TEACHERS.find(t=>t.id === a.teacherId);
+                const countOfReliefs = state.reliefs.filter(r => r.absenceId === a.id).length;
+                
+                innerDiv.innerHTML += `
+                    <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 hover:bg-slate-50 transition duration-150">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-extrabold text-sm border border-red-200">
+                                ${teacherObj.name.charAt(0)}
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-slate-800 text-sm leading-tight">${teacherObj.name}</h4>
+                                <span class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">${teacherObj.subject} • ${a.reason}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="text-right">
+                                <span class="bg-pw-blue/10 text-pw-blue text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider block">${countOfReliefs} Kelas</span>
+                            </div>
+                            <button onclick="deleteAbsence('${a.id}')" class="text-red-400 hover:text-red-600 hover:bg-red-50 p-2.5 rounded-lg transition" title="Padam Rekod">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function deleteAbsence(id) {
+            const absObj = state.absences.find(a=>a.id === id);
+            const teacherObj = MOCK_TEACHERS.find(t=>t.id === absObj.teacherId);
+            
+            state.absences = state.absences.filter(a => a.id !== id);
+            state.reliefs = state.reliefs.filter(r => r.absenceId !== id);
+            
+            showToast('Rekod ketidakhadiran dan slot relief dipadamkan.', 'info');
+            logAudit('Pentadbir', 'Memadam Ketidakhadiran', `${teacherObj.name} - Semua slot ditolak`, '-', '-', '-');
+            
+            updateAbsentList();
+        }
+
+        function renderDailyView() {
+            const content = document.getElementById('app-content');
+            const todayReliefs = state.reliefs.filter(r => r.date === state.currentDate).sort((a,b) => a.period - b.period);
+            
+            let tableHTML = '';
+            
+            if (todayReliefs.length === 0) {
+                tableHTML = `
+                    <div class="text-center py-16 bg-white rounded-2xl border border-slate-100">
+                        <i class="far fa-smile text-5xl text-emerald-500 mb-3 block"></i>
+                        <h4 class="font-bold text-slate-700">Tahniah! Semua Guru Hadir Semasa</h4>
+                        <p class="text-xs text-slate-400 mt-1">Gunakan Modul Guru Tidak Hadir sekiranya terdapat sebarang cuti atau CRK.</p>
+                    </div>
+                `;
+            } else {
+                tableHTML = `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-slate-600">
+                                <thead class="bg-slate-50 border-b border-slate-100 text-slate-700 uppercase font-bold">
+                                    <tr>
+                                        <th class="px-6 py-4 text-center w-20">Waktu</th>
+                                        <th class="px-6 py-4">Guru Tidak Hadir</th>
+                                        <th class="px-6 py-4 text-center w-24">Kelas</th>
+                                        <th class="px-6 py-4">Guru Ganti (Relief)</th>
+                                        <th class="px-6 py-4 text-center w-28">Status</th>
+                                        <th class="px-6 py-4 text-center w-36">Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                `;
+                
+                todayReliefs.forEach(r => {
+                    const absTeacher = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId);
+                    
+                    // Filter: Only teachers free on that specific slot
+                    const availableTeachers = MOCK_TEACHERS.filter(t => isTeacherFree(t.id, r.date, r.period) || t.id === r.reliefTeacherId);
+                    availableTeachers.sort((a,b) => a.name.localeCompare(b.name));
+
+                    let dropdownOptions = `<option value="">-- Pilih Guru Ganti --</option>`;
+                    availableTeachers.forEach(t => {
+                        const countToday = getDailyReliefCount(t.id, r.date);
+                        dropdownOptions += `<option value="${t.id}" ${r.reliefTeacherId === t.id ? 'selected' : ''}>${t.name} (Relief: ${countToday}x, Beban: ${teacherWorkload[t.id]}w)</option>`;
+                    });
+
+                    let statusClass = 'bg-red-50 text-red-600 border border-red-200';
+                    if (r.status === '🟢 Auto') statusClass = 'bg-emerald-50 text-emerald-600 border border-emerald-200';
+                    if (r.status === '🟡 Manual') statusClass = 'bg-amber-50 text-amber-600 border border-amber-200';
+
+                    tableHTML += `
+                        <tr class="hover:bg-slate-50/50 transition">
+                            <td class="px-6 py-4 text-center font-extrabold text-pw-blue">WAKTU ${r.period}</td>
+                            <td class="px-6 py-4 font-bold text-slate-800">${absTeacher ? absTeacher.name : 'N/A'}</td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="bg-slate-100 border text-slate-800 font-extrabold px-2.5 py-1 rounded text-[11px]">${r.class}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <select onchange="handleManualAssign('${r.id}', this.value)" class="w-full border border-slate-200 rounded-lg p-2.5 bg-white text-xs font-semibold focus:ring-1 focus:ring-pw-gold outline-none cursor-pointer">
+                                    ${dropdownOptions}
+                                </select>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="inline-block px-2.5 py-1 text-[10px] font-bold rounded-full uppercase ${statusClass}">${r.status}</span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <button onclick="resetReliefSlot('${r.id}')" class="text-slate-400 hover:text-red-600 p-2 rounded hover:bg-red-50 transition" title="Reset Slot">
+                                    <i class="fas fa-undo"></i> Kosongkan
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                tableHTML += `
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+
+            content.innerHTML = `
+                <div class="bg-white border border-slate-100 rounded-2xl p-4 mb-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wide">Tarikh:</span>
+                        <input type="date" id="daily-date-picker" value="${state.currentDate}" onchange="syncDateToDay(this.value); renderDailyView();" class="border rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700 outline-none">
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-2.5">
+                        <button onclick="triggerAutoRelief()" class="bg-pw-gold hover:bg-yellow-500 text-pw-blue font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-md flex items-center gap-2 transition animate-bounce">
+                            <i class="fas fa-magic"></i> Auto Agih Relief
+                        </button>
+                        <button onclick="resetAllDailyReliefs()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs px-4 py-2.5 rounded-lg flex items-center gap-2 transition">
+                            <i class="fas fa-trash-alt"></i> Reset Relief
+                        </button>
+                        <button onclick="saveReliefChanges()" class="bg-pw-blue hover:bg-blue-800 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-md flex items-center gap-2 transition">
+                            <i class="fas fa-save"></i> Simpan
+                        </button>
+                        <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-lg flex items-center gap-2 transition shadow-md">
+                            <i class="fas fa-file-excel"></i> Eksport Excel
+                        </button>
+                        <button onclick="printReliefList()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-4 py-2.5 rounded-lg flex items-center gap-2 transition shadow-md">
+                            <i class="fas fa-print"></i> Cetak PDF
+                        </button>
+                        <button onclick="shareToWhatsApp()" class="bg-green-500 hover:bg-green-600 text-white font-bold text-xs px-4 py-2.5 rounded-lg flex items-center gap-2 transition shadow-md">
+                            <i class="fab fa-whatsapp"></i> Kongsi WA
+                        </button>
+                    </div>
+                </div>
+
+                ${tableHTML}
+            `;
+        }
+
+        function isTeacherFree(teacherId, date, period) {
+            const isAbsent = state.absences.some(a => a.teacherId === teacherId && a.date === date);
+            if (isAbsent) return false;
+
+            const currentDayObj = formatMalayDate(new Date(date));
+            const dayName = currentDayObj.dayName === 'Sabtu' || currentDayObj.dayName === 'Ahad' ? 'Isnin' : currentDayObj.dayName;
+            
+            const hasClass = SCHEDULE[teacherId][dayName] && SCHEDULE[teacherId][dayName][period] !== null;
+            if (hasClass) return false;
+
+            const hasRelief = state.reliefs.some(r => r.reliefTeacherId === teacherId && r.date === date && r.period === parseInt(period));
+            if (hasRelief) return false;
+
+            return true;
+        }
+
+        function getDailyReliefCount(teacherId, date) {
+            return state.reliefs.filter(r => r.reliefTeacherId === teacherId && r.date === date).length;
+        }
+
+        function triggerAutoRelief() {
+            const todayReliefs = state.reliefs.filter(r => r.date === state.currentDate);
+            let successfullyAssigned = 0;
+
+            todayReliefs.forEach(r => {
+                if (r.reliefTeacherId) return;
+
+                let candidates = MOCK_TEACHERS.filter(t => isTeacherFree(t.id, r.date, r.period));
+
+                if (candidates.length > 0) {
+                    candidates.sort((a,b) => {
+                        const aCount = getDailyReliefCount(a.id, r.date);
+                        const bCount = getDailyReliefCount(b.id, r.date);
+
+                        if (aCount !== bCount) return aCount - bCount;
+                        return teacherWorkload[a.id] - teacherWorkload[b.id];
+                    });
+
+                    const bestCandidate = candidates[0];
+                    if (getDailyReliefCount(bestCandidate.id, r.date) < bestCandidate.limits) {
+                        r.reliefTeacherId = bestCandidate.id;
+                        r.status = '🟢 Auto';
+                        successfullyAssigned++;
+
+                        const originalName = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId).name;
+                        pushSystemNotification(bestCandidate.id, `Anda telah ditugaskan Relief pada Hari ${r.day} Waktu ${r.period} di Kelas ${r.class}. (Ganti ${originalName})`);
+                    }
+                }
+            });
+
+            renderDailyView();
+            if (successfullyAssigned > 0) {
+                showToast(`Auto Relief selesai! ${successfullyAssigned} kelas berjaya diisi secara automatik.`, 'success');
+                logAudit('Sistem Auto', 'Auto Agih Relief', `Auto-assign sebanyak ${successfullyAssigned} kelas`, '-', '-', '-');
+            } else {
+                showToast('Tiada guru lapang bersesuaian ditemui untuk slot agihan relief semasa.', 'warning');
+            }
+        }
+
+        function handleManualAssign(reliefId, teacherId) {
+            const r = state.reliefs.find(slot => slot.id === reliefId);
+            if (!r) return;
+
+            const oldReliefTeacherId = r.reliefTeacherId;
+            const originalTeacherObj = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId);
+            
+            if (teacherId === "") {
+                r.reliefTeacherId = null;
+                r.status = '🔴 Belum Diisi';
+                showToast('Guru ganti dikosongkan.', 'info');
+            } else {
+                r.reliefTeacherId = teacherId;
+                r.status = '🟡 Manual';
+                
+                const newTeacherObj = MOCK_TEACHERS.find(t=>t.id === teacherId);
+                const oldTeacherName = oldReliefTeacherId ? MOCK_TEACHERS.find(t=>t.id === oldReliefTeacherId).name : 'Tiada';
+                
+                showToast(`Waktu ${r.period} (${r.class}) diagihkan kepada ${newTeacherObj.name}`, 'success');
+                pushSystemNotification(teacherId, `Anda ditugaskan Relief Manual pada Hari ${r.day} Waktu ${r.period} di Kelas ${r.class}.`);
+                
+                logAudit('Pentadbir', 'Kemaskini Agihan Manual', `Tukaran relief waktu ${r.period}`, originalTeacherObj.name, oldTeacherName, newTeacherObj.name);
+            }
+            renderDailyView();
+        }
+
+        function resetReliefSlot(id) {
+            const r = state.reliefs.find(slot => slot.id === id);
+            if (r) {
+                const oldTeacherId = r.reliefTeacherId;
+                const oldTeacherName = oldTeacherId ? MOCK_TEACHERS.find(t=>t.id === oldTeacherId).name : 'Tiada';
+                const originalTeacherObj = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId);
+                
+                r.reliefTeacherId = null;
+                r.status = '🔴 Belum Diisi';
+                
+                logAudit('Pentadbir', 'Reset Slot Relief', `Kosongkan agihan waktu ${r.period}`, originalTeacherObj.name, oldTeacherName, 'Dikosongkan');
+                renderDailyView();
+                showToast('Slot agihan relief dikosongkan semula.', 'info');
+            }
+        }
+
+        function resetAllDailyReliefs() {
+            const todayReliefs = state.reliefs.filter(r => r.date === state.currentDate);
+            if (todayReliefs.length === 0) return;
+            
+            todayReliefs.forEach(r => {
+                r.reliefTeacherId = null;
+                r.status = '🔴 Belum Diisi';
+            });
+            
+            logAudit('Pentadbir', 'Reset Semua Relief', `Set semula semua slot ganti pada tarikh ${state.currentDate}`, '-', '-', '-');
+            renderDailyView();
+            showToast('Semua jadual agihan relief dibersihkan.', 'info');
+        }
+
+        function saveReliefChanges() {
+            showToast('Data agihan relief berjaya disimpan!', 'success');
+        }
+
+        function renderFilterView() {
+            const content = document.getElementById('app-content');
+            
+            content.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 mb-6">
+                    <h3 class="text-base font-extrabold text-pw-blue uppercase tracking-wide mb-4">
+                        <i class="fas fa-search-plus text-pw-gold"></i> Penapis & Carian Pintar
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Guru Tidak Hadir</label>
+                            <input type="text" id="filter-abs-teacher" oninput="applyFilters()" placeholder="Cari nama guru..." class="w-full border rounded-lg p-2.5 text-xs outline-none focus:ring-1 focus:ring-pw-gold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Guru Ganti (Relief)</label>
+                            <input type="text" id="filter-rel-teacher" oninput="applyFilters()" placeholder="Cari nama guru ganti..." class="w-full border rounded-lg p-2.5 text-xs outline-none focus:ring-1 focus:ring-pw-gold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Bidang Akademik</label>
+                            <select id="filter-bidang" onchange="applyFilters()" class="w-full border rounded-lg p-2.5 text-xs outline-none bg-white">
+                                <option value="">Semua Bidang</option>
+                                <option value="Sains & Matematik">Sains & Matematik</option>
+                                <option value="Bahasa">Bahasa</option>
+                                <option value="Kemanusiaan">Kemanusiaan</option>
+                                <option value="Teknik & Vokasional">Teknik & Vokasional</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Tingkatan</label>
+                            <select id="filter-ting" onchange="applyFilters()" class="w-full border rounded-lg p-2.5 text-xs outline-none bg-white">
+                                <option value="">Semua Tingkatan</option>
+                                <option value="1">Tingkatan 1</option>
+                                <option value="2">Tingkatan 2</option>
+                                <option value="3">Tingkatan 3</option>
+                                <option value="4">Tingkatan 4</option>
+                                <option value="5">Tingkatan 5</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+                        <span class="text-xs font-extrabold text-slate-700 uppercase">Keputusan Penapisan Pintar</span>
+                        <span class="bg-pw-blue text-white text-[10px] font-bold px-3 py-1 rounded-full" id="filter-results-badge">0 Rekod</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs text-slate-600">
+                            <thead class="bg-white border-b font-bold text-slate-700">
+                                <tr>
+                                    <th class="px-6 py-4 text-center">Waktu</th>
+                                    <th class="px-6 py-4">Tarikh / Hari</th>
+                                    <th class="px-6 py-4">Guru Tidak Hadir</th>
+                                    <th class="px-6 py-4 text-center">Kelas</th>
+                                    <th class="px-6 py-4">Bidang</th>
+                                    <th class="px-6 py-4">Guru Ganti (Relief)</th>
+                                    <th class="px-6 py-4 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y" id="filter-results-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const absName = document.getElementById('filter-abs-teacher').value.toLowerCase();
+            const relName = document.getElementById('filter-rel-teacher').value.toLowerCase();
+            const bidangVal = document.getElementById('filter-bidang').value;
+            const tingVal = document.getElementById('filter-ting').value;
+
+            const filteredList = state.reliefs.filter(r => {
+                const absTeacher = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId);
+                const relTeacher = r.reliefTeacherId ? MOCK_TEACHERS.find(t=>t.id === r.reliefTeacherId) : null;
+                
+                const matchesAbs = absTeacher && absTeacher.name.toLowerCase().includes(absName);
+                const matchesRel = relName === "" || (relTeacher && relTeacher.name.toLowerCase().includes(relName));
+                const matchesBid = bidangVal === "" || (absTeacher && absTeacher.bid === bidangVal);
+                const matchesTing = tingVal === "" || r.class.startsWith(tingVal);
+
+                return matchesAbs && matchesRel && matchesBid && matchesTing;
+            });
+
+            const tbody = document.getElementById('filter-results-tbody');
+            const badge = document.getElementById('filter-results-badge');
+            
+            badge.innerText = `${filteredList.length} Rekod`;
+            tbody.innerHTML = '';
+
+            if (filteredList.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-12 text-center text-slate-400 font-medium">
+                            <i class="fas fa-search-minus text-3xl block mb-2 text-slate-300"></i>
+                            Tiada rekod data sepadan dengan kriteria tapisan anda.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filteredList.forEach(r => {
+                const absTeacher = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId);
+                const relTeacher = r.reliefTeacherId ? MOCK_TEACHERS.find(t=>t.id === r.reliefTeacherId) : null;
+
+                let statusBadge = '';
+                if (r.status === '🔴 Belum Diisi') {
+                    statusBadge = '<span class="bg-red-50 text-red-600 font-bold px-2.5 py-0.5 rounded text-[10px] border border-red-100">BELUM DIISI</span>';
+                } else if (r.status === '🟢 Auto') {
+                    statusBadge = '<span class="bg-emerald-50 text-emerald-600 font-bold px-2.5 py-0.5 rounded text-[10px] border border-emerald-100">AUTO</span>';
+                } else {
+                    statusBadge = '<span class="bg-amber-50 text-amber-600 font-bold px-2.5 py-0.5 rounded text-[10px] border border-amber-100">MANUAL</span>';
+                }
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-6 py-4 text-center font-extrabold text-pw-blue">W${r.period}</td>
+                        <td class="px-6 py-4 font-semibold text-slate-600">${r.date} (${r.day})</td>
+                        <td class="px-6 py-4 font-bold text-slate-800">${absTeacher ? absTeacher.name : 'N/A'}</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="bg-slate-100 font-extrabold px-2 py-0.5 rounded border text-slate-700">${r.class}</span>
+                        </td>
+                        <td class="px-6 py-4 font-medium text-slate-500">${absTeacher ? absTeacher.bid : 'N/A'}</td>
+                        <td class="px-6 py-4 font-bold text-slate-800">${relTeacher ? relTeacher.name : '<span class="text-red-400 italic font-normal">Belum Diisi</span>'}</td>
+                        <td class="px-6 py-4 text-center">${statusBadge}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderSearchView() {
+            const content = document.getElementById('app-content');
+            
+            let sortedTeachers = [...MOCK_TEACHERS].sort((a,b) => a.name.localeCompare(b.name));
+            let teacherOptions = sortedTeachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+
+            content.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 sticky top-6">
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Cari & Pilih Nama Guru</label>
+                            <select id="search-teacher-select" onchange="displayTeacherProfile(this.value)" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-pw-gold outline-none bg-white cursor-pointer">
+                                <option value="" disabled selected>-- Pilih Nama Guru --</option>
+                                ${teacherOptions}
+                            </select>
+
+                            <div id="search-profile-card" class="mt-6 border-t pt-6 hidden">
+                                <div class="text-center mb-4">
+                                    <div class="w-16 h-16 bg-pw-blue text-pw-gold rounded-full flex items-center justify-center font-extrabold text-2xl mx-auto shadow border border-slate-100" id="prof-initial">
+                                        M
+                                    </div>
+                                    <h4 class="font-extrabold text-slate-800 text-sm mt-3 leading-tight" id="prof-name">-</h4>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mt-1" id="prof-sub">-</span>
+                                </div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between py-1.5 border-b border-slate-50 text-slate-600">
+                                        <span>Bidang Akademik</span>
+                                        <span class="font-bold text-slate-800" id="prof-bid">-</span>
+                                    </div>
+                                    <div class="flex justify-between py-1.5 border-b border-slate-50 text-slate-600">
+                                        <span>Panitia</span>
+                                        <span class="font-bold text-slate-800" id="prof-pan">-</span>
+                                    </div>
+                                    <div class="flex justify-between py-1.5 border-b border-slate-50 text-slate-600">
+                                        <span>Beban Mengajar Mingguan</span>
+                                        <span class="font-bold text-slate-800" id="prof-beban">-</span>
+                                    </div>
+                                    <div class="flex justify-between py-1.5 text-slate-600">
+                                        <span>Had Harian Kelas Ganti</span>
+                                        <span class="font-bold text-pw-gold" id="prof-had">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Hari Ini</span>
+                                <h3 class="text-2xl font-extrabold text-slate-800" id="stat-today">0</h3>
+                            </div>
+                            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Minggu Ini</span>
+                                <h3 class="text-2xl font-extrabold text-slate-800" id="stat-week">0</h3>
+                            </div>
+                            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Bulan Ini</span>
+                                <h3 class="text-2xl font-extrabold text-slate-800" id="stat-month">0</h3>
+                            </div>
+                            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center bg-pw-blue text-white">
+                                <span class="text-[10px] text-blue-200 font-bold uppercase tracking-wider block mb-1">Jumlah Keseluruhan</span>
+                                <h3 class="text-2xl font-extrabold text-pw-gold" id="stat-year">0</h3>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                            <h3 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide mb-4">
+                                <i class="far fa-calendar-alt text-pw-blue"></i> Jadual Waktu Mingguan Peribadi
+                            </h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-center text-xs text-slate-500 border-collapse">
+                                    <thead class="bg-slate-50 text-slate-700 uppercase font-bold">
+                                        <tr>
+                                            <th class="border p-2">HARI</th>
+                                            <th class="border p-2">W1</th>
+                                            <th class="border p-2">W2</th>
+                                            <th class="border p-2">W3</th>
+                                            <th class="border p-2">W4</th>
+                                            <th class="border p-2 text-slate-400">W5</th>
+                                            <th class="border p-2">W6</th>
+                                            <th class="border p-2">W7</th>
+                                            <th class="border p-2 text-slate-400">W8</th>
+                                            <th class="border p-2">W9</th>
+                                            <th class="border p-2">W10</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="timetable-lookup-body">
+                                        <!-- Timetable grid populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            if (MOCK_TEACHERS.length > 0) {
+                const firstId = MOCK_TEACHERS.sort((a,b) => a.name.localeCompare(b.name))[0].id;
+                document.getElementById('search-teacher-select').value = firstId;
+                displayTeacherProfile(firstId);
+            }
+        }
+
+        function displayTeacherProfile(id) {
+            const t = MOCK_TEACHERS.find(x => x.id === id);
+            if (!t) return;
+
+            document.getElementById('search-profile-card').classList.remove('hidden');
+            document.getElementById('prof-initial').innerText = t.name.charAt(0);
+            document.getElementById('prof-name').innerText = t.name;
+            document.getElementById('prof-sub').innerText = t.subject;
+            document.getElementById('prof-bid').innerText = t.bid;
+            document.getElementById('prof-pan').innerText = t.pan;
+            document.getElementById('prof-beban').innerText = `${teacherWorkload[t.id]} Waktu`;
+            document.getElementById('prof-had').innerText = `${t.limits} Kali Sehari`;
+
+            const todayCount = state.reliefs.filter(r => r.reliefTeacherId === id && r.date === state.currentDate).length;
+            const weekCount = state.reliefs.filter(r => r.reliefTeacherId === id && r.day !== 'Ahad' && r.day !== 'Sabtu').length; 
+            const monthCount = state.reliefs.filter(r => r.reliefTeacherId === id).length; 
+            const yearCount = monthCount; 
+
+            document.getElementById('stat-today').innerText = todayCount;
+            document.getElementById('stat-week').innerText = weekCount;
+            document.getElementById('stat-month').innerText = monthCount;
+            document.getElementById('stat-year').innerText = yearCount;
+
+            const tbody = document.getElementById('timetable-lookup-body');
+            tbody.innerHTML = '';
+
+            DAYS.forEach(day => {
+                let rowHTML = `<tr class="hover:bg-slate-50 transition"><td class="border p-2.5 font-bold text-slate-800 bg-slate-50">${day}</td>`;
+                for (let p = 1; p <= PERIODS; p++) {
+                    const assignedClass = SCHEDULE[id][day] ? SCHEDULE[id][day][p] : null;
+                    if (assignedClass) {
+                        rowHTML += `<td class="border p-2 bg-blue-50 text-pw-blue font-extrabold text-[10px]">${assignedClass}</td>`;
+                    } else if (p === 5 || p === 8) {
+                        rowHTML += `<td class="border p-2 bg-slate-100 text-slate-400 font-bold text-[10px] italic">REHAT</td>`;
+                    } else {
+                        rowHTML += `<td class="border p-2 text-slate-300">-</td>`;
+                    }
+                }
+                rowHTML += `</tr>`;
+                tbody.innerHTML += rowHTML;
+            });
+        }
+
+        let statsChartInstance1 = null;
+        let statsChartInstance2 = null;
+
+        function renderStatsView() {
+            const content = document.getElementById('app-content');
+            
+            content.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                        <h4 class="font-extrabold text-slate-800 text-sm uppercase tracking-wide mb-4">Graf Tugasan Relief Mengikut Bidang Akademik</h4>
+                        <div class="relative h-64">
+                            <canvas id="chart-bidang-stat"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                        <h4 class="font-extrabold text-slate-800 text-sm uppercase tracking-wide mb-4">Graf Analisis Ketidakhadiran Bulanan</h4>
+                        <div class="relative h-64">
+                            <canvas id="chart-bulan-stat"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                        <h4 class="font-extrabold text-slate-800 text-sm uppercase tracking-wide pb-3 border-b border-slate-100 mb-4 flex items-center gap-2">
+                            <i class="fas fa-arrow-up text-red-500"></i> Top 10 Penerima Relief Terbanyak
+                        </h4>
+                        <div class="space-y-2.5 max-h-[350px] overflow-y-auto" id="leaderboard-highest">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                        <h4 class="font-extrabold text-slate-800 text-sm uppercase tracking-wide pb-3 border-b border-slate-100 mb-4 flex items-center gap-2">
+                            <i class="fas fa-arrow-down text-emerald-500"></i> Top 10 Penerima Relief Tersedikit
+                        </h4>
+                        <div class="space-y-2.5 max-h-[350px] overflow-y-auto" id="leaderboard-lowest">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                drawAdvancedStatsCharts();
+                populateLeaderboards();
+            }, 50);
+        }
+
+        function drawAdvancedStatsCharts() {
+            let bidangCounts = { 'Sains & Matematik': 0, 'Bahasa': 0, 'Kemanusiaan': 0, 'Teknik & Vokasional': 0 };
+            state.reliefs.forEach(r => {
+                if (bidangCounts[r.bid] !== undefined) bidangCounts[r.bid]++;
+            });
+
+            const ctx1 = document.getElementById('chart-bidang-stat');
+            if (statsChartInstance1) statsChartInstance1.destroy();
+            statsChartInstance1 = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(bidangCounts),
+                    datasets: [{
+                        label: 'Bilangan Relief',
+                        data: Object.values(bidangCounts),
+                        backgroundColor: '#fbbf24',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('chart-bulan-stat');
+            if (statsChartInstance2) statsChartInstance2.destroy();
+            statsChartInstance2 = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'],
+                    datasets: [{
+                        label: 'Kes Ketidakhadiran',
+                        data: [5, 8, 12, 10, 15, state.absences.length, 0, 0, 0, 0, 0, 0],
+                        borderColor: '#1e3a8a',
+                        backgroundColor: 'rgba(30, 58, 138, 0.05)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function populateLeaderboards() {
+            let counts = {};
+            MOCK_TEACHERS.forEach(t => {
+                counts[t.id] = 0;
+            });
+            state.reliefs.forEach(r => {
+                if (r.reliefTeacherId) {
+                    counts[r.reliefTeacherId] = (counts[r.reliefTeacherId] || 0) + 1;
+                }
+            });
+
+            const highContainer = document.getElementById('leaderboard-highest');
+            const lowContainer = document.getElementById('leaderboard-lowest');
+
+            const sortedHighest = Object.keys(counts).sort((a,b) => counts[b] - counts[a]).slice(0, 10);
+            const sortedLowest = Object.keys(counts).sort((a,b) => counts[a] - counts[b]).slice(0, 10);
+
+            highContainer.innerHTML = '';
+            sortedHighest.forEach((id, idx) => {
+                const t = MOCK_TEACHERS.find(x => x.id === id);
+                highContainer.innerHTML += `
+                    <div class="flex items-center justify-between p-3 border border-slate-50 bg-slate-50/50 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-red-100 text-red-600 font-extrabold text-xs flex items-center justify-center">${idx + 1}</span>
+                            <span class="text-xs font-bold text-slate-800 leading-tight">${t.name}</span>
+                        </div>
+                        <span class="text-xs font-extrabold text-slate-700">${counts[id]} Tugasan</span>
+                    </div>
+                `;
+            });
+
+            lowContainer.innerHTML = '';
+            sortedLowest.forEach((id, idx) => {
+                const t = MOCK_TEACHERS.find(x => x.id === id);
+                lowContainer.innerHTML += `
+                    <div class="flex items-center justify-between p-3 border border-slate-50 bg-slate-50/50 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 font-extrabold text-xs flex items-center justify-center">${idx + 1}</span>
+                            <span class="text-xs font-bold text-slate-800 leading-tight">${t.name}</span>
+                        </div>
+                        <span class="text-xs font-extrabold text-slate-700">${counts[id]} Tugasan</span>
+                    </div>
+                `;
+            });
+        }
+
+        function renderAuditView() {
+            const content = document.getElementById('app-content');
+            
+            let rowHTML = '';
+            if (state.auditLogs.length === 0) {
+                rowHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Tiada sebarang log dikesan.</td></tr>`;
+            } else {
+                state.auditLogs.forEach(log => {
+                    rowHTML += `
+                        <tr class="hover:bg-slate-50 transition duration-150">
+                            <td class="px-6 py-4 font-semibold text-slate-600 text-center">${log.timestamp}</td>
+                            <td class="px-6 py-4 font-bold text-slate-700">${log.admin}</td>
+                            <td class="px-6 py-4 font-extrabold text-pw-blue text-center">${log.action}</td>
+                            <td class="px-6 py-4 font-medium text-slate-500">${log.detail}</td>
+                            <td class="px-6 py-4 font-bold text-slate-800 text-center">${log.absentTeacher}</td>
+                            <td class="px-6 py-4 text-slate-400 text-center">${log.originalTeacher}</td>
+                            <td class="px-6 py-4 font-bold text-emerald-600 text-center">${log.newTeacher}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            content.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 overflow-hidden">
+                    <div class="flex justify-between items-center pb-4 border-b border-slate-100 mb-6">
+                        <h3 class="text-base font-extrabold text-slate-800 uppercase tracking-wide">Rekod Aktiviti Pentadbiran (Audit Trail)</h3>
+                        <span class="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1 rounded-full border border-slate-200">Sesi Semasa</span>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-100">
+                        <table class="w-full text-xs text-left text-slate-600">
+                            <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-xs">
+                                <tr>
+                                    <th class="px-6 py-3.5 text-center">Tarikh & Masa</th>
+                                    <th class="px-6 py-3.5">Nama Admin</th>
+                                    <th class="px-6 py-3.5 text-center">Tindakan</th>
+                                    <th class="px-6 py-3.5">Perincian / Sebab Perubahan</th>
+                                    <th class="px-6 py-3.5 text-center">Guru Tidak Hadir</th>
+                                    <th class="px-6 py-3.5 text-center">Asal (Relief)</th>
+                                    <th class="px-6 py-3.5 text-center">Baharu (Relief)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${rowHTML}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTeacherView() {
+            const content = document.getElementById('app-content');
+            const teacherId = state.currentUserRole;
+            const t = MOCK_TEACHERS.find(x => x.id === teacherId);
+
+            if (!t) return;
+
+            const todayCount = state.reliefs.filter(r => r.reliefTeacherId === teacherId && r.date === state.currentDate).length;
+            const weekCount = state.reliefs.filter(r => r.reliefTeacherId === teacherId && r.day !== 'Sabtu' && r.day !== 'Ahad').length;
+            const monthCount = state.reliefs.filter(r => r.reliefTeacherId === teacherId).length;
+            const overallCount = monthCount;
+
+            const myTodayReliefs = state.reliefs.filter(r => r.reliefTeacherId === teacherId && r.date === state.currentDate);
+            let reliefDetailsHTML = '';
+
+            if (myTodayReliefs.length === 0) {
+                reliefDetailsHTML = `<p class="text-xs text-emerald-600 font-bold bg-emerald-50 border border-emerald-100 p-4 rounded-xl flex items-center gap-2"><i class="fas fa-check-circle"></i> Tiada sebarang tugas relief dikesan untuk hari ini.</p>`;
+            } else {
+                myTodayReliefs.forEach(r => {
+                    const originalTeacherObj = MOCK_TEACHERS.find(x => x.id === r.originalTeacherId);
+                    reliefDetailsHTML += `
+                        <div class="p-4 border border-amber-200 bg-amber-50 rounded-xl flex justify-between items-center">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">Waktu ${r.period} (Kelas: ${r.class})</h4>
+                                <span class="text-slate-500 text-[10px] uppercase font-bold tracking-wider">Ganti: ${originalTeacherObj.name}</span>
+                            </div>
+                            <span class="bg-amber-100 border border-amber-300 text-amber-700 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase animate-pulse">Aktif</span>
+                        </div>
+                    `;
+                });
+            }
+
+            let schedHTML = '';
+            DAYS.forEach(day => {
+                let rowHTML = `<tr class="hover:bg-slate-50 transition"><td class="border p-2.5 font-bold text-slate-800 bg-slate-50">${day}</td>`;
+                for (let p = 1; p <= PERIODS; p++) {
+                    const assignedClass = SCHEDULE[teacherId][day] ? SCHEDULE[teacherId][day][p] : null;
+                    const r = state.reliefs.find(slot => slot.reliefTeacherId === teacherId && slot.day === day && slot.period === p);
+                    
+                    if (assignedClass) {
+                        rowHTML += `<td class="border p-2 bg-blue-50 text-pw-blue font-extrabold text-[10px]">${assignedClass}</td>`;
+                    } else if (r) {
+                        rowHTML += `<td class="border p-2 bg-amber-100 border-amber-300 text-amber-800 font-extrabold text-[10px] animate-pulse">RLF: ${r.class}</td>`;
+                    } else if (p === 5 || p === 8) {
+                        rowHTML += `<td class="border p-2 bg-slate-100 text-slate-400 font-bold text-[10px] italic">REHAT</td>`;
+                    } else {
+                        rowHTML += `<td class="border p-2 text-slate-300">-</td>`;
+                    }
+                }
+                rowHTML += `</tr>`;
+                schedHTML += rowHTML;
+            });
+
+            content.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 space-y-6">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 text-center font-medium">
+                            <div class="w-16 h-16 bg-pw-blue text-pw-gold rounded-full flex items-center justify-center font-extrabold text-2xl mx-auto border-2 border-pw-gold shadow-md">
+                                ${t.name.charAt(0)}
+                            </div>
+                            <h3 class="text-base font-extrabold text-slate-800 leading-tight mt-3">${t.name}</h3>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mt-1">${t.subject}</span>
+                            
+                            <div class="mt-6 border-t pt-4 space-y-2 text-xs text-slate-600 text-left">
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span>Beban Mingguan</span>
+                                    <span class="font-bold text-slate-800">${teacherWorkload[teacherId]} Waktu</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span>Bidang Akademik</span>
+                                    <span class="font-bold text-slate-800">${t.bid}</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 text-slate-600">
+                                    <span>Panitia</span>
+                                    <span class="font-bold text-slate-800">${t.pan}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">
+                            <h4 class="font-extrabold text-slate-800 text-sm uppercase tracking-wide pb-2 border-b border-slate-100">Jadual Tugasan Relief Hari Ini</h4>
+                            <div class="space-y-3">
+                                ${reliefDetailsHTML}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Hari Ini</span>
+                                <h3 class="text-2xl font-extrabold text-slate-800">${todayCount}</h3>
+                            </div>
+                            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Minggu Ini</span>
+                                <h3 class="text-2xl font-extrabold text-slate-800">${weekCount}</h3>
+                            </div>
+                            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Bulan Ini</span>
+                                <h3 class="text-2xl font-extrabold text-slate-800">${monthCount}</h3>
+                            </div>
+                            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center bg-pw-blue text-white">
+                                <span class="text-[10px] text-blue-200 font-bold uppercase tracking-wider block mb-1">Jumlah Relief</span>
+                                <h3 class="text-2xl font-extrabold text-pw-gold">${overallCount}</h3>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                            <h3 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide mb-4 flex items-center gap-2">
+                                <i class="far fa-calendar-check text-pw-blue"></i> Jadual Induk & Kelas Ganti Saya
+                            </h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-center text-xs text-slate-500 border-collapse">
+                                    <thead class="bg-slate-50 text-slate-700 uppercase font-bold">
+                                        <tr>
+                                            <th class="border p-2">HARI</th>
+                                            <th class="border p-2">W1</th>
+                                            <th class="border p-2">W2</th>
+                                            <th class="border p-2">W3</th>
+                                            <th class="border p-2">W4</th>
+                                            <th class="border p-2">W5</th>
+                                            <th class="border p-2">W6</th>
+                                            <th class="border p-2">W7</th>
+                                            <th class="border p-2">W8</th>
+                                            <th class="border p-2">W9</th>
+                                            <th class="border p-2">W10</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${schedHTML}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function pushSystemNotification(teacherId, msg) {
+            const newNotif = {
+                id: 'NOTIF-' + Date.now() + Math.random(),
+                teacherId,
+                message: msg,
+                timestamp: new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }),
+                read: false
+            };
+            state.notifications.unshift(newNotif);
+            
+            updateNotificationsUI();
+        }
+
+        function updateNotificationsUI() {
+            const badge = document.getElementById('notif-badge');
+            const listContainer = document.getElementById('notif-items');
+            
+            const myNotifs = state.notifications.filter(n => n.teacherId === state.currentUserRole);
+            
+            if (myNotifs.length > 0) {
+                badge.classList.remove('hidden');
+                listContainer.innerHTML = '';
+                myNotifs.forEach(n => {
+                    listContainer.innerHTML += `
+                        <div class="px-4 py-3 hover:bg-slate-50 transition border-b border-slate-50">
+                            <p class="text-xs text-slate-800 font-semibold leading-relaxed">${n.message}</p>
+                            <span class="text-[9px] text-slate-400 block mt-1">${n.timestamp}</span>
+                        </div>
+                    `;
+                });
+            } else {
+                badge.classList.add('hidden');
+                listContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Tiada notifikasi ganti waktu semasa.</p>`;
+            }
+        }
+
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notif-dropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        function clearAllNotifications() {
+            state.notifications = state.notifications.filter(n => n.teacherId !== state.currentUserRole);
+            updateNotificationsUI();
+            showToast('Semua notifikasi dikosongkan.', 'info');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let color = 'bg-blue-600';
+            let icon = 'fa-info-circle';
+            
+            if (type === 'success') { color = 'bg-emerald-600'; icon = 'fa-check-circle'; }
+            if (type === 'warning') { color = 'bg-yellow-500'; icon = 'fa-exclamation-triangle'; }
+            if (type === 'error') { color = 'bg-red-600'; icon = 'fa-times-circle'; }
+
+            toast.className = `${color} text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 toast-enter pointer-events-auto`;
+            toast.innerHTML = `<i class="fas ${icon} text-lg"></i> <span class="font-bold text-xs tracking-wide">${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease-out';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function logAudit(adminName, action, detail, absTeacher, originalTeacher, newTeacher) {
+            const now = new Date();
+            const timestamp = now.toLocaleDateString('ms-MY') + ' ' + now.toLocaleTimeString('ms-MY', { hour12: true });
+            
+            state.auditLogs.unshift({
+                timestamp,
+                admin: adminName,
+                action,
+                detail,
+                absentTeacher: absTeacher,
+                originalTeacher: originalTeacher,
+                newTeacher: newTeacher
+            });
+
+            if (state.auditLogs.length > 100) state.auditLogs.pop();
+        }
+
+        function printReliefList() {
+            const todayReliefs = state.reliefs.filter(r => r.date === state.currentDate).sort((a,b) => a.period - b.period);
+            if (todayReliefs.length === 0) {
+                showToast('Tiada data relief dikesan untuk dicetak.', 'warning');
+                return;
+            }
+
+            const printWindow = window.open('', '_blank');
+            let rowsHTML = '';
+            
+            todayReliefs.forEach(r => {
+                const absTeacher = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId)?.name || 'N/A';
+                const relTeacher = r.reliefTeacherId ? MOCK_TEACHERS.find(t=>t.id === r.reliefTeacherId)?.name : 'MENUNGGU AGIHAN';
+                const statusStr = r.status.replace(/[🟢🟡🔴]/g, '').trim(); 
+                
+                rowsHTML += `
+                    <tr style="border-bottom: 1px solid #e2e8f0;">
+                        <td style="padding: 12px 10px; text-align: center; font-weight: bold; font-size: 11px; color: #1e3a8a;">WAKTU ${r.period}</td>
+                        <td style="padding: 12px 10px; font-weight: 600; font-size: 11px; color: #334155;">${absTeacher}</td>
+                        <td style="padding: 12px 10px; text-align: center; font-weight: 800; font-size: 11px;">
+                            <span style="background-color: #f1f5f9; padding: 3px 8px; border-radius: 4px; border: 1px solid #cbd5e1;">${r.class}</span>
+                        </td>
+                        <td style="padding: 12px 10px; font-weight: bold; font-size: 11px; color: ${r.reliefTeacherId ? '#1e3a8a' : '#ef4444'}">${relTeacher}</td>
+                        <td style="padding: 12px 10px; text-align: center; font-weight: bold; font-size: 10px;">${statusStr}</td>
+                        <td style="padding: 12px 10px; border-left: 1px dashed #cbd5e1; width: 140px;"></td>
+                    </tr>
+                `;
+            });
+
+            const formattedDateStr = document.getElementById('current-date-display')?.innerText || state.currentDate;
+
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Jadual Ganti SMK Puteri Wilayah - ${state.currentDate}</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+                    <style>
+                        body { 
+                            font-family: 'Inter', sans-serif, Arial; 
+                            color: #1e293b; 
+                            margin: 40px; 
+                            line-height: 1.5; 
+                            background-color: #ffffff;
+                        }
+                        .header { 
+                            text-align: center; 
+                            margin-bottom: 30px; 
+                            border-bottom: 3px double #1e3a8a; 
+                            padding-bottom: 15px; 
+                        }
+                        .header h1 { 
+                            margin: 0; 
+                            font-size: 22px; 
+                            color: #1e3a8a; 
+                            font-weight: 800; 
+                            letter-spacing: 0.5px;
+                        }
+                        .header p { 
+                            margin: 4px 0 0 0; 
+                            font-size: 11px; 
+                            color: #64748b; 
+                            font-weight: 500;
+                        }
+                        .report-title {
+                            font-size: 13px;
+                            font-weight: 800;
+                            color: #0f172a;
+                            margin-top: 10px;
+                            letter-spacing: 0.5px;
+                            text-transform: uppercase;
+                        }
+                        .meta-container { 
+                            display: flex; 
+                            justify-content: space-between; 
+                            margin-bottom: 20px; 
+                            font-size: 12px; 
+                            font-weight: bold; 
+                            background-color: #f8fafc; 
+                            padding: 12px 18px; 
+                            border-radius: 8px;
+                            border: 1px solid #e2e8f0;
+                        }
+                        .meta-item span {
+                            color: #1e3a8a;
+                            font-weight: 800;
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            margin-bottom: 30px; 
+                        }
+                        th { 
+                            background-color: #f1f5f9; 
+                            color: #475569;
+                            padding: 12px 10px; 
+                            border-bottom: 2px solid #cbd5e1; 
+                            text-transform: uppercase; 
+                            font-size: 10px; 
+                            font-weight: 800;
+                            letter-spacing: 0.5px;
+                        }
+                        .footer-sign { 
+                            margin-top: 60px; 
+                            display: flex; 
+                            justify-content: space-between; 
+                            font-size: 11px;
+                        }
+                        .sign-column {
+                            display: flex;
+                            flex-direction: column;
+                            justify-content: space-between;
+                            height: 120px;
+                        }
+                        .signature-box { 
+                            width: 220px; 
+                            border-top: 1px solid #475569; 
+                            text-align: center; 
+                            padding-top: 6px; 
+                            font-weight: 700;
+                            color: #334155;
+                            font-size: 11px;
+                        }
+                        @media print {
+                            body { margin: 20px; }
+                            .meta-container { background-color: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                            th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>SMK PUTERI WILAYAH</h1>
+                        <p>50300 Kampung Baru, Kuala Lumpur, Wilayah Persekutuan Kuala Lumpur</p>
+                        <div class="report-title">Laporan Penyelarasan & Agihan Jadual Ganti (Relief) Harian</div>
+                    </div>
+                    
+                    <div class="meta-container">
+                        <div class="meta-item">TARIKH: <span>${formattedDateStr.toUpperCase()}</span></div>
+                        <div class="meta-item">HARI PERSEKOLAHAN: <span>${state.currentDay.toUpperCase()}</span></div>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 12%; text-align: center;">Waktu</th>
+                                <th style="width: 30%; text-align: left;">Guru Tidak Hadir (Cuti)</th>
+                                <th style="width: 12%; text-align: center;">Kelas</th>
+                                <th style="width: 28%; text-align: left;">Penyelaras Ganti (Relief)</th>
+                                <th style="width: 13%; text-align: center;">Status</th>
+                                <th style="width: 5%; text-align: center; border-left: 1px solid #cbd5e1;">Tandatangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHTML}
+                        </tbody>
+                    </table>
+
+                    <div class="footer-sign">
+                        <div class="sign-column">
+                            <p style="margin: 0; font-weight: 600;">Disediakan oleh:</p>
+                            <div class="signature-box">Penyelaras Jadual Waktu</div>
+                        </div>
+                        <div class="sign-column" style="text-align: right;">
+                            <p style="margin: 0; font-weight: 600; text-align: left; padding-left: 10px;">Disahkan oleh:</p>
+                            <div class="signature-box" style="text-align: center;">Pengetua / GPK Pentadbiran</div>
+                        </div>
+                    </div>
+
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() {
+                                window.print();
+                                window.close();
+                            }, 300);
+                        }
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+        function exportToCSV() {
+            const todayReliefs = state.reliefs.filter(r => r.date === state.currentDate);
+            if (todayReliefs.length === 0) {
+                showToast('Tiada data relief dikesan untuk dieksport.', 'warning');
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,Waktu,Guru Tidak Hadir,Kelas,Guru Ganti,Status,Tarikh,Hari\n";
+            todayReliefs.forEach(r => {
+                const absTeacher = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId)?.name || 'N/A';
+                const relTeacher = r.reliefTeacherId ? MOCK_TEACHERS.find(t=>t.id === r.reliefTeacherId)?.name : 'Menunggu Agihan';
+                csvContent += `"${r.period}","${absTeacher}","${r.class}","${relTeacher}","${r.status}","${r.date}","${r.day}"\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Laporan_Relief_${state.currentDate}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Fail Excel/CSV dimuat turun dengan selamat.', 'success');
+        }
+
+        function shareToWhatsApp() {
+            const todayReliefs = state.reliefs.filter(r => r.date === state.currentDate);
+            if (todayReliefs.length === 0) {
+                showToast('Tiada maklumat agihan relief untuk dihantar.', 'warning');
+                return;
+            }
+
+            let text = `*SMK PUTERI WILAYAH - JADUAL GANTI (RELIEF) ISNIN SEBELUM DIPILIH*\n\n`;
+            todayReliefs.forEach(r => {
+                const absTeacher = MOCK_TEACHERS.find(t=>t.id === r.originalTeacherId)?.name || 'N/A';
+                const relTeacher = r.reliefTeacherId ? MOCK_TEACHERS.find(t=>t.id === r.reliefTeacherId)?.name : 'Belum Diisi';
+                text += `Waktu ${r.period}: ${r.class} - Ganti: ${relTeacher} (Guru: ${absTeacher})\n`;
+            });
+
+            const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        window.onload = function() {
+            initSystem();
+        };
+    </script>
+</body>
+</html>
